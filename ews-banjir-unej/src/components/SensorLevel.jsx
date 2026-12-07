@@ -1,4 +1,9 @@
-const LEVELS = Array.from({ length: 10 }, (_, index) => 100 - index * 10)
+import { WATER_LEVEL_COUNT, WATER_LEVEL_INTERVAL_CM, WATER_MAX_CM } from '../config/ewsConfig'
+
+const LEVELS = Array.from(
+  { length: WATER_LEVEL_COUNT },
+  (_, index) => WATER_MAX_CM - index * WATER_LEVEL_INTERVAL_CM,
+)
 
 export default function SensorLevel({ waterLevel, hasData, isSimulation }) {
   return (
@@ -9,7 +14,7 @@ export default function SensorLevel({ waterLevel, hasData, isSimulation }) {
       </div>
       <div className="sensor-body">
         <div className="sensor-gauge" aria-label="Visual level sensor">
-          <div className="gauge-rail"><span style={{ height: hasData ? `${Math.min(Math.max(waterLevel, 0), 100)}%` : '0%' }} /></div>
+          <div className="gauge-rail"><span style={{ height: hasData ? `${Math.min(Math.max(waterLevel, 0), WATER_MAX_CM) / WATER_MAX_CM * 100}%` : '0%' }} /></div>
           <div className="gauge-levels">
             {LEVELS.map((level) => {
               const active = hasData && waterLevel >= level

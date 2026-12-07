@@ -1,3 +1,4 @@
+import { WATER_LEVEL_INTERVAL_CM, WATER_MAX_CM } from '../config/ewsConfig'
 import { Icon } from './Icons'
 
 export default function WaterLevelChart({ data, isSimulation }) {
@@ -9,7 +10,7 @@ export default function WaterLevelChart({ data, isSimulation }) {
   const points = data.map((item, index) => ({
     ...item,
     x: padding.left + (index / Math.max(data.length - 1, 1)) * chartW,
-    y: padding.top + chartH - (item.value / 100) * chartH,
+    y: padding.top + chartH - (item.value / WATER_MAX_CM) * chartH,
   }))
   const line = points.map((point) => `${point.x},${point.y}`).join(' ')
   const area = `${padding.left},${padding.top + chartH} ${line} ${padding.left + chartW},${padding.top + chartH}`

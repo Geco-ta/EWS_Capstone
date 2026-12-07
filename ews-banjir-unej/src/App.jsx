@@ -9,6 +9,7 @@ import CurrentOpenMeteoCard from './components/CurrentOpenMeteoCard'
 import WaterLevelChart from './components/WaterLevelChart'
 import SensorLevel from './components/SensorLevel'
 import SystemStatus from './components/SystemStatus'
+import { getEwsStatus } from './config/ewsConfig'
 import useBmkgWeather from './hooks/useBmkgWeather'
 import useOpenMeteoWeather from './hooks/useOpenMeteoWeather'
 
