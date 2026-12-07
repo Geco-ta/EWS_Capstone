@@ -11,9 +11,8 @@ export function getEwsStatus(waterLevelCm) {
   const value = Number(waterLevelCm)
 
   if (!Number.isFinite(value) || value < 0) return 'TIDAK DIKETAHUI'
-  if (value <= EWS_THRESHOLDS.siaga) return 'AMAN'
-  if (value <= EWS_THRESHOLDS.bahaya) return 'SIAGA'
-  if (value <= WATER_MAX_CM) return 'BAHAYA'
+  if (value < EWS_THRESHOLDS.siaga) return 'AMAN'
+  if (value < EWS_THRESHOLDS.bahaya) return 'SIAGA'
   return 'BAHAYA'
 }
 
