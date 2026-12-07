@@ -1,18 +1,24 @@
 const baseSystems = [
-  { name: 'ESP32 Node Pengirim', detail: 'Sensor lapangan', state: 'Belum terhubung', icon: 'TX' },
-  { name: 'LoRa', detail: 'Komunikasi radio', state: 'Belum terhubung', icon: 'LR' },
-  { name: 'ESP32 Node Penerima', detail: 'Gateway penerima', state: 'Belum terhubung', icon: 'RX' },
-  { name: 'Firebase', detail: 'Penyimpanan data', state: 'Belum terhubung', icon: 'FB' },
+  { name: 'ESP32 Node Pengirim', detail: 'Sensor lapangan', icon: 'TX' },
+  { name: 'LoRa', detail: 'Komunikasi radio', icon: 'LR' },
+  { name: 'ESP32 Node Penerima', detail: 'Gateway penerima', icon: 'RX' },
 ]
 
-export default function SystemStatus({ bmkgConnected, openMeteoConnected }) {
-  const systems = [...baseSystems, {
-    name: 'BMKG API', detail: 'Data prakiraan cuaca',
-    state: bmkgConnected ? 'Terhubung' : 'Tidak terhubung', icon: 'BM',
-  }, {
-    name: 'Open-Meteo API', detail: 'Prakiraan per jam & riwayat',
-    state: openMeteoConnected ? 'Terhubung' : 'Tidak terhubung', icon: 'OM',
-  }]
+export default function SystemStatus({ bmkgConnected, firebaseConnected, hasLiveSensor }) {
+  const systems = [
+    ...baseSystems.map((item) => ({
+      ...item,
+      state: hasLiveSensor ? 'Terhubung' : 'Belum terhubung',
+    })),
+    {
+      name: 'Firebase', detail: 'Penyimpanan data',
+      state: firebaseConnected ? 'Terhubung' : 'Tidak terhubung', icon: 'FB',
+    },
+    {
+      name: 'BMKG API', detail: 'Data prakiraan cuaca',
+      state: bmkgConnected ? 'Terhubung' : 'Tidak terhubung', icon: 'BM',
+    },
+  ]
 
   return (
     <article className="card detail-card system-card">

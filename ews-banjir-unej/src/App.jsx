@@ -1,44 +1,63 @@
+import { useEffect, useState } from 'react'
 import './App.css'
 import Header from './components/Header'
 import WaterLevelCard from './components/WaterLevelCard'
 import FloodStatusCard from './components/FloodStatusCard'
 import WeatherCard from './components/WeatherCard'
-import OpenMeteoForecast from './components/OpenMeteoForecast'
-import WeatherHistory from './components/WeatherHistory'
-import CurrentOpenMeteoCard from './components/CurrentOpenMeteoCard'
+import WeatherForecast from './components/WeatherForecast'
+import HourlyWeather from './components/HourlyWeather'
 import WaterLevelChart from './components/WaterLevelChart'
 import SensorLevel from './components/SensorLevel'
 import SystemStatus from './components/SystemStatus'
 import { getEwsStatus } from './config/ewsConfig'
 import useBmkgWeather from './hooks/useBmkgWeather'
-import useOpenMeteoWeather from './hooks/useOpenMeteoWeather'
+import { subscribeToSensorData } from './services/firebaseService'
 
-const sensorSnapshot = {
-  waterLevel: 72,
-  previousWaterLevel: 68,
-  status: 'SIAGA',
-  siren: false,
-  timestamp: Date.now(),
+function formatClock(timestamp) {
+  return new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  }).format(new Date(timestamp))
 }
-
-const historyData = [
-  { time: '17:00', value: 41 },
-  { time: '17:15', value: 45 },
-  { time: '17:30', value: 43 },
-  { time: '17:45', value: 50 },
-  { time: '18:00', value: 56 },
-  { time: '18:15', value: 61 },
-  { time: '18:30', value: 67 },
-  { time: '18:45', value: 72 },
-]
 
 function App() {
   const weather = useBmkgWeather()
-  const openMeteo = useOpenMeteoWeather()
+  const [firebaseConnected, setFirebaseConnected] = useState(false)
+  const [sensor, setSensor] = useState({
+    waterLevel: null,
+    previousWaterLevel: null,
+    status: 'TIDAK DIKETAHUI',
+    siren: false,
+    timestamp: null,
+  })
+  const [historyData, setHistoryData] = useState([])
+
+  useEffect(() => {
+    return subscribeToSensorData(
+      (decoded) => {
+        setSensor((prev) => ({
+          waterLevel: decoded.waterLevel,
+          previousWaterLevel: prev.waterLevel,
+          status: decoded.status || getEwsStatus(decoded.waterLevel),
+          siren: decoded.siren,
+          timestamp: decoded.timestamp,
+        }))
+        setHistoryData((prev) => {
+          const next = [...prev, { time: formatClock(decoded.timestamp), value: decoded.waterLevel }]
+          return next.slice(-10)
+        })
+      },
+      (connected) => setFirebaseConnected(connected),
+    )
+  }, [])
+
+  const hasLiveSensor = sensor.waterLevel !== null
 
   return (
     <div className="app-shell">
-      <Header lastUpdated={sensorSnapshot.timestamp} />
+      <Header lastUpdated={sensor.timestamp} />
       <main className="dashboard" id="main-content">
         <section className="location-strip" aria-label="Lokasi pemantauan">
           <div className="location-mark" aria-hidden="true"><span /></div>
@@ -46,22 +65,25 @@ function App() {
           <p>Kel. Sumbersari · Jember, Jawa Timur</p>
         </section>
         <section className="overview-grid" aria-label="Ringkasan kondisi">
-          <WaterLevelCard value={sensorSnapshot.waterLevel} previousValue={sensorSnapshot.previousWaterLevel} isSimulation />
-          <FloodStatusCard status={sensorSnapshot.status} siren={sensorSnapshot.siren} isSimulation />
+          <WaterLevelCard value={sensor.waterLevel} previousValue={sensor.previousWaterLevel} isSimulation={false} />
+          <FloodStatusCard status={sensor.status} siren={sensor.siren} isSimulation={false} />
           <WeatherCard {...weather} />
-          <CurrentOpenMeteoCard data={openMeteo.data?.current} status={openMeteo.status} error={openMeteo.error} refresh={openMeteo.refresh} />
         </section>
-        <OpenMeteoForecast {...openMeteo} />
-        <WeatherHistory history={openMeteo.data?.history || []} status={openMeteo.status} error={openMeteo.error} />
-        <WaterLevelChart data={historyData} isSimulation />
+        <WeatherForecast forecast={weather.forecast} status={weather.status} error={weather.error} />
+        <HourlyWeather groups={weather.hourlyForecast} status={weather.status} error={weather.error} />
+        <WaterLevelChart data={historyData} isSimulation={false} />
         <section className="details-grid" aria-label="Detail sensor dan sistem">
-          <SensorLevel waterLevel={sensorSnapshot.waterLevel} hasData isSimulation />
-          <SystemStatus bmkgConnected={weather.status === 'success'} openMeteoConnected={openMeteo.status === 'success'} />
+          <SensorLevel waterLevel={sensor.waterLevel ?? 0} hasData={hasLiveSensor} isSimulation={false} />
+          <SystemStatus
+            bmkgConnected={weather.status === 'success'}
+            firebaseConnected={firebaseConnected}
+            hasLiveSensor={hasLiveSensor}
+          />
         </section>
       </main>
       <footer className="footer">
         <p>Early Warning System Banjir Adaptif · Universitas Jember</p>
-        <p>Sumber cuaca: <strong>BMKG</strong> &amp; <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>
+        <p>Sumber cuaca: <strong>BMKG</strong></p>
       </footer>
     </div>
   )

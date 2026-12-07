@@ -18,8 +18,7 @@ export default function Header({ lastUpdated }) {
           <p>Sistem Monitoring Ketinggian Air dan Peringatan Dini Banjir</p>
         </div>
         <div className="connection-summary">
-          <span className="connection-pill"><i /> Mode Simulasi</span>
-          <span className="updated-at"><Icon name="clock" size={15} /> Diperbarui: {formatTime(lastUpdated)} WIB</span>
+          <span className="updated-at"><Icon name="clock" size={15} /> Diperbarui: {lastUpdated ? `${formatTime(lastUpdated)} WIB` : 'Menunggu data...'}</span>
         </div>
       </div>
     </header>
