@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/bmkg/:path*",
+      "destination": "https://api.bmkg.go.id/:path*"
+    }
+  ]
+}

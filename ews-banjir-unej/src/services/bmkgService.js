@@ -1,4 +1,6 @@
-const BMKG_URL =
+const BMKG_PROXY_URL =
+  '/api/bmkg/publik/prakiraan-cuaca?adm4=35.09.21.1002'
+const BMKG_DIRECT_URL =
   'https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=35.09.21.1002'
 
 const REQUEST_TIMEOUT_MS = 10_000
@@ -10,7 +12,10 @@ export async function getBmkgWeather(signal) {
   const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
   try {
-    const response = await fetch(BMKG_URL, { signal: controller.signal })
+    let response = await fetch(BMKG_PROXY_URL, { signal: controller.signal })
+    if (!response.ok) {
+      response = await fetch(BMKG_DIRECT_URL, { signal: controller.signal })
+    }
     if (!response.ok) throw new Error(`BMKG request gagal: ${response.status}`)
     return await response.json()
   } finally {

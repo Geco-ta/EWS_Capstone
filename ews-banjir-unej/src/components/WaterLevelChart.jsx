@@ -24,8 +24,8 @@ export default function WaterLevelChart({ data, isSimulation }) {
       <div className="chart-wrap">
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Grafik ketinggian air dalam sentimeter dari pukul 17 hingga 18.45">
           <defs><linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#13b8cc" stopOpacity=".28"/><stop offset="1" stopColor="#13b8cc" stopOpacity=".02"/></linearGradient></defs>
-          {[0, 25, 50, 75, 100].map((tick) => {
-            const y = padding.top + chartH - (tick / 100) * chartH
+          {[0, 6, 12, 18, 24, 30].map((tick) => {
+            const y = padding.top + chartH - (tick / WATER_MAX_CM) * chartH
             return <g key={tick}><line x1={padding.left} x2={padding.left + chartW} y1={y} y2={y} className="grid-line"/><text x={padding.left - 14} y={y + 4} textAnchor="end" className="axis-label">{tick}</text></g>
           })}
           <text x="14" y="135" transform="rotate(-90 14 135)" className="axis-title">Ketinggian (cm)</text>

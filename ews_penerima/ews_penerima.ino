@@ -5,8 +5,8 @@
 #include <WiFiClientSecure.h>
 
 // --- Pengaturan WiFi & Firebase Realtime Database ---
-#define WIFI_SSID        "NAMA_WIFI_ANDA"
-#define WIFI_PASSWORD    "PASSWORD_WIFI_ANDA"
+#define WIFI_SSID        "Galaxy A16 E4C4"
+#define WIFI_PASSWORD    "11111111"
 // Contoh URL: "https://ews-banjir-default-rtdb.asia-southeast1.firebasedatabase.app"
 #define FIREBASE_HOST    "https://ewscapstone-default-rtdb.asia-southeast1.firebasedatabase.app"
 // Kosongkan "" jika Rules Firebase masih test mode (read/write: true)
@@ -27,11 +27,11 @@
 #define LED_RED    32
 #define BUZZER_PIN 15
 
-// --- Ambang batas level air (0 - 10) ---
-#define CM_PER_LEVEL     10   // 1 level = 10 cm (level 3 = 30 cm)
-#define MIN_CM_TO_UPDATE 30   // Hanya update ke Firebase jika >= 30 cm (ubah ke 0 jika ingin semua level)
-#define LEVEL_WASPADA    4    // Level 4..6 -> Kuning
-#define LEVEL_BAHAYA     7    // Level 7..10 -> Merah + Buzzer
+// --- Ambang batas level air (0 - 10, interval 3 cm -> maks 30 cm) ---
+#define CM_PER_LEVEL     3    // 1 level = 3 cm (10 level = 30 cm)
+#define MIN_CM_TO_UPDATE 0    // 0 = update semua pembacaan (0..30 cm)
+#define LEVEL_WASPADA    4    // Level 4..6 (12..18 cm) -> Kuning
+#define LEVEL_BAHAYA     7    // Level 7..10 (21..30 cm) -> Merah + Buzzer
 
 bool isWebConnected = false;
 
