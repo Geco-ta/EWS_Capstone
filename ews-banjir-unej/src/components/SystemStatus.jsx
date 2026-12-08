@@ -1,15 +1,17 @@
-const baseSystems = [
-  { name: 'ESP32 Node Pengirim', detail: 'Sensor lapangan', icon: 'TX' },
-  { name: 'LoRa', detail: 'Komunikasi radio', icon: 'LR' },
-  { name: 'ESP32 Node Penerima', detail: 'Gateway penerima', icon: 'RX' },
-]
-
-export default function SystemStatus({ bmkgConnected, firebaseConnected, hasLiveSensor }) {
+export default function SystemStatus({ bmkgConnected, firebaseConnected, rxConnected, txConnected }) {
   const systems = [
-    ...baseSystems.map((item) => ({
-      ...item,
-      state: hasLiveSensor ? 'Terhubung' : 'Belum terhubung',
-    })),
+    {
+      name: 'ESP32 Node Pengirim', detail: 'Sensor lapangan',
+      state: txConnected ? 'Terhubung' : 'Tidak terhubung', icon: 'TX',
+    },
+    {
+      name: 'LoRa', detail: 'Komunikasi radio',
+      state: txConnected ? 'Terhubung' : 'Tidak terhubung', icon: 'LR',
+    },
+    {
+      name: 'ESP32 Node Penerima', detail: 'Gateway penerima',
+      state: rxConnected ? 'Terhubung' : 'Tidak terhubung', icon: 'RX',
+    },
     {
       name: 'Firebase', detail: 'Penyimpanan data',
       state: firebaseConnected ? 'Terhubung' : 'Tidak terhubung', icon: 'FB',

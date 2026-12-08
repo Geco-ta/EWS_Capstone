@@ -116,26 +116,23 @@ export function parseDailyForecasts(data) {
   })
 }
 
-export function parseHourlyForecasts(data) {
-  const groups = new Map()
+export function parseHourlyForecasts(data, now = new Date()) {
   const forecasts = flattenForecasts(data)
     .filter((item) => item?.local_datetime)
     .map(parseForecastItem)
     .filter((item) => !Number.isNaN(item.forecastAt.getTime()))
     .sort((a, b) => a.forecastAt - b.forecastAt)
 
-  for (const forecast of forecasts) {
-    const dateKey = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(forecast.forecastAt)
-    const entries = groups.get(dateKey) || []
-    entries.push(forecast)
-    groups.set(dateKey, entries)
-  }
+  if (!forecasts.length) return []
 
-  return Array.from(groups.entries()).slice(0, 3).map(([dateKey, entries]) => ({
-    dateKey,
+  const cutoff = now.getTime() - 90 * 60 * 1000
+  const upcoming = forecasts.filter((item) => item.forecastAt.getTime() >= cutoff)
+  const entries = (upcoming.length ? upcoming : forecasts).slice(0, 8)
+
+  return [{
+    dateKey: 'next-24h',
+    label: '24 Jam ke Depan',
     date: entries[0].forecastAt,
     entries,
-  }))
+  }]
 }

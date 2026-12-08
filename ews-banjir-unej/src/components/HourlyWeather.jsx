@@ -27,9 +27,9 @@ export default function HourlyWeather({ groups, status, error }) {
       {status === 'loading' && <div className="forecast-message"><span className="loader" /> Memuat rincian waktu…</div>}
       {status === 'error' && !groups.length && <div className="forecast-message error-message">{error}</div>}
       {groups.map((group, dayIndex) => (
-        <section className="hourly-day" key={group.dateKey} aria-label={`Prakiraan ${formatDay(group.date, dayIndex)}`}>
+        <section className="hourly-day" key={group.dateKey} aria-label={`Prakiraan ${group.label || formatDay(group.date, dayIndex)}`}>
           <div className="hourly-day-heading">
-            <h3>{formatDay(group.date, dayIndex)}</h3>
+            <h3>{group.label || formatDay(group.date, dayIndex)}</h3>
             <span>{group.entries.length} waktu prakiraan</span>
           </div>
           <div className="hourly-grid">

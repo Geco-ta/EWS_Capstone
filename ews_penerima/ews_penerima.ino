@@ -5,9 +5,9 @@
 #include <WiFiClientSecure.h>
 
 // --- Pengaturan WiFi & Firebase Realtime Database ---
-#define WIFI_SSID        "Galaxy A16 E4C4"
-#define WIFI_PASSWORD    "11111111"
-// Contoh URL: "https://ews-banjir-default-rtdb.asia-southeast1.firebasedatabase.app"
+#define WIFI_SSID        "NAMA_WIFI_ANDA"
+#define WIFI_PASSWORD    "PASSWORD_WIFI_ANDA"
+// Contoh URL: "https://ewscapstone-default-rtdb.asia-southeast1.firebasedatabase.app"
 #define FIREBASE_HOST    "https://ewscapstone-default-rtdb.asia-southeast1.firebasedatabase.app"
 // Kosongkan "" jika Rules Firebase masih test mode (read/write: true)
 #define FIREBASE_AUTH    ""
@@ -33,7 +33,14 @@
 #define LEVEL_WASPADA    4    // Level 4..6 (12..18 cm) -> Kuning
 #define LEVEL_BAHAYA     7    // Level 7..10 (21..30 cm) -> Merah + Buzzer
 
+// --- Interval deteksi koneksi ---
+#define TX_TIMEOUT_MS      10000  // Pengirim dianggap putus jika >10 detik tidak kirim LoRa
+#define HEARTBEAT_MS        5000  // Penerima kirim status hidup ke Firebase tiap 5 detik
+
 bool isWebConnected = false;
+unsigned long lastLoRaMillis = 0;
+unsigned long lastHeartbeatMillis = 0;
+String lastKodeBiner = "0";
 
 void setIndikator(int level) {
   if (level >= LEVEL_BAHAYA) {
@@ -65,8 +72,8 @@ int parseLevel(const String& payload) {
   return valStr.toInt();
 }
 
-// Kirim hanya kode biner ke Firebase agar hemat penyimpanan: {"k":"11"}
-bool kirimKeFirebase(const String& kodeBiner) {
+// Kirim kode biner + status pengirim (tx: 1/0) + timestamp server Firebase (ts)
+bool kirimKeFirebase(const String& kodeBiner, bool txOnline) {
   if (WiFi.status() != WL_CONNECTED) {
     isWebConnected = false;
     Serial.println("[WEB] Tidak terhubung ke WiFi/Web!");
@@ -85,15 +92,15 @@ bool kirimKeFirebase(const String& kodeBiner) {
   http.begin(client, url);
   http.addHeader("Content-Type", "application/json");
 
-  // Payload super ringkas untuk hemat penyimpanan Firebase
-  String json = "{\"k\":\"" + kodeBiner + "\"}";
+  // Payload ringkas: k=kode biner, tx=status pengirim (1/0), ts=waktu server Firebase
+  String json = "{\"k\":\"" + kodeBiner + "\",\"tx\":" + String(txOnline ? 1 : 0) + ",\"ts\":{\".sv\":\"timestamp\"}}";
 
   int httpCode = http.PUT(json);
   http.end();
 
   if (httpCode > 0 && httpCode < 300) {
     isWebConnected = true;
-    Serial.println("[WEB] Terhubung & berhasil kirim kode " + kodeBiner + " (HTTP " + String(httpCode) + ")");
+    Serial.println("[WEB] Update OK -> k=" + kodeBiner + " tx=" + String(txOnline ? 1 : 0));
     return true;
   } else {
     isWebConnected = false;
@@ -140,6 +147,8 @@ void setup() {
 }
 
 void loop() {
+  unsigned long now = millis();
+
   int packetSize = LoRa.parsePacket();
   if (packetSize > 0) {
     String payload = "";
@@ -151,27 +160,30 @@ void loop() {
     int rssi = LoRa.packetRssi();
     int level = parseLevel(payload);
 
-    if (level < 0) {
-      Serial.println("Format paket tidak dikenali: " + payload);
-      return;
+    if (level >= 0) {
+      lastLoRaMillis = now;
+      int tinggiCm = level * CM_PER_LEVEL;
+      lastKodeBiner = String(level, BIN);
+
+      Serial.print("Diterima: " + payload);
+      Serial.print(" | Level: " + String(level) + " (" + String(tinggiCm) + " cm)");
+      Serial.print(" | Kode Biner: " + lastKodeBiner);
+      Serial.print(" | RSSI: " + String(rssi));
+      Serial.println(WiFi.status() == WL_CONNECTED ? " | Web: TERHUBUNG" : " | Web: TERPUTUS");
+
+      setIndikator(level);
+
+      if (tinggiCm >= MIN_CM_TO_UPDATE) {
+        kirimKeFirebase(lastKodeBiner, true);
+        lastHeartbeatMillis = now;
+      }
     }
+  }
 
-    int tinggiCm = level * CM_PER_LEVEL;
-    String kodeBiner = String(level, BIN); // 1->"1", 2->"10", 3->"11", ..., 10->"1010"
-
-    Serial.print("Diterima: " + payload);
-    Serial.print(" | Level: " + String(level) + " (" + String(tinggiCm) + " cm)");
-    Serial.print(" | Kode Biner: " + kodeBiner);
-    Serial.print(" | RSSI: " + String(rssi));
-    Serial.println(WiFi.status() == WL_CONNECTED ? " | Web: TERHUBUNG" : " | Web: TERPUTUS");
-
-    setIndikator(level);
-
-    // Update ke Firebase jika tinggi air >= 30 cm
-    if (tinggiCm >= MIN_CM_TO_UPDATE) {
-      kirimKeFirebase(kodeBiner);
-    } else {
-      Serial.println("[WEB] Tinggi < 30 cm, tidak update ke Firebase.");
-    }
+  // Heartbeat tiap 5 detik agar web tahu Penerima hidup & Pengirim masih kirim atau putus
+  if (now - lastHeartbeatMillis >= HEARTBEAT_MS) {
+    lastHeartbeatMillis = now;
+    bool txOnline = (lastLoRaMillis > 0) && (now - lastLoRaMillis <= TX_TIMEOUT_MS);
+    kirimKeFirebase(lastKodeBiner, txOnline);
   }
 }

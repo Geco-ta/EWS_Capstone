@@ -25,6 +25,8 @@ function formatClock(timestamp) {
 function App() {
   const weather = useBmkgWeather()
   const [firebaseConnected, setFirebaseConnected] = useState(false)
+  const [rxConnected, setRxConnected] = useState(false)
+  const [txConnected, setTxConnected] = useState(false)
   const [sensor, setSensor] = useState({
     waterLevel: null,
     previousWaterLevel: null,
@@ -37,19 +39,32 @@ function App() {
   useEffect(() => {
     return subscribeToSensorData(
       (decoded) => {
-        setSensor((prev) => ({
-          waterLevel: decoded.waterLevel,
-          previousWaterLevel: prev.waterLevel,
-          status: decoded.status || getEwsStatus(decoded.waterLevel),
-          siren: decoded.siren,
-          timestamp: decoded.timestamp,
-        }))
-        setHistoryData((prev) => {
-          const next = [...prev, { time: formatClock(decoded.timestamp), value: decoded.waterLevel }]
-          return next.slice(-10)
-        })
+        setRxConnected(decoded.rxConnected)
+        setTxConnected(decoded.txConnected)
+
+        if (decoded.waterLevel !== null) {
+          setSensor((prev) => ({
+            waterLevel: decoded.waterLevel,
+            previousWaterLevel: prev.waterLevel,
+            status: decoded.status || getEwsStatus(decoded.waterLevel),
+            siren: decoded.siren,
+            timestamp: decoded.timestamp,
+          }))
+          if (decoded.txConnected) {
+            setHistoryData((prev) => {
+              const next = [...prev, { time: formatClock(decoded.timestamp), value: decoded.waterLevel }]
+              return next.slice(-10)
+            })
+          }
+        }
       },
-      (connected) => setFirebaseConnected(connected),
+      (connected) => {
+        setFirebaseConnected(connected)
+        if (!connected) {
+          setRxConnected(false)
+          setTxConnected(false)
+        }
+      },
     )
   }, [])
 
@@ -77,7 +92,8 @@ function App() {
           <SystemStatus
             bmkgConnected={weather.status === 'success'}
             firebaseConnected={firebaseConnected}
-            hasLiveSensor={hasLiveSensor}
+            rxConnected={rxConnected}
+            txConnected={txConnected}
           />
         </section>
       </main>
